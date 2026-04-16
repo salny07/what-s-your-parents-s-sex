@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>预测你父母的性别</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        }
+        body {
+            background: #f5f7fb;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+        .app-container {
+            max-width: 600px;
+            width: 100%;
+            background: white;
+            border-radius: 28px;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.08);
+            padding: 24px 24px 32px;
+        }
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 4px;
+        }
+        .badge {
+            background: #e6edf5;
+            color: #2563eb;
+            font-size: 0.75rem;
+            padding: 4px 10px;
+            border-radius: 30px;
+            margin-left: 8px;
+        }
+        /* 进度条容器 */
+        .progress-container {
+            margin: 12px 0 8px;
+        }
+        .progress-bar-bg {
+            background: #e2e8f0;
+            height: 8px;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            background: #1d4ed8;
+            height: 8px;
+            width: 0%;
+            border-radius: 20px;
+            transition: width 0.3s ease;
+        }
+        .progress-text {
+            font-size: 0.8rem;
+            color: #64748b;
+            margin-top: 6px;
+            text-align: right;
+        }
+        .question-card {
+            background: #fafcff;
+            border-radius: 20px;
+            padding: 20px;
+            border: 1px solid #e6edf5;
+        }
+        .question-text {
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #0f172a;
+        }
+        .choice-option {
+            background: white;
+            border: 1.5px solid #dee6f0;
+            border-radius: 20px;
+            padding: 16px 18px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.1s;
+            font-weight: 500;
+        }
+        .choice-option.selected {
+            border-color: #2563eb;
+            background: #f0f7ff;
+            box-shadow: 0 2px 8px rgba(37,99,235,0.08);
+        }
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 28px;
+        }
+        button {
+            background: #ffffff;
+            border: 1px solid #d0d9e8;
+            border-radius: 60px;
+            padding: 10px 24px;
+            font-size: 1rem;
+            font-weight: 500;
+            color: #1e293b;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        button.primary {
+            background: #1d4ed8;
+            border-color: #1d4ed8;
+            color: white;
+        }
+        button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        .ending-screen {
+            text-align: center;
+            padding: 20px 8px;
+        }
+        .ending-message {
+            background: #f0f9ff;
+            padding: 30px 24px;
+            border-radius: 28px;
+            font-size: 1.25rem;
+            white-space: pre-wrap;
+            border: 1px dashed #7ab3ef;
+            margin: 24px 0;
+        }
+        .note-text {
+            color: #64748b;
+            font-size: 0.9rem;
+            margin-top: 20px;
+            text-align: center;
+        }
+        .hidden {
+            display: none !important;
+        }
+        /* 等待加载动画样式 */
+        .loading-screen {
+            text-align: center;
+            padding: 40px 20px;
+        }
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #e2e8f0;
+            border-top: 4px solid #1d4ed8;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .loading-text {
+            color: #475569;
+            font-size: 1.1rem;
+        }
+    </style>
+</head>
+<body>
+<div class="app-container" id="appContainer">
+    <div id="viewRoot"></div>
+</div>
+<script>
+    (function() {
+        // ===============================================
+        // ！！！在这里修改你的问卷内容 ！！！
+        // ===============================================
+        const SURVEY_CONFIG = {
+            title: '父母性别预测',
+            questions: [
+                { 
+                    text: '你是否测过mbti', 
+                    options: ['yes！！！I love mbti!我用它交友分辨我自己和周围的人', '被心理/职业规划/道法老师要求做个', '从没有，啥是mbti', 'Choose life！'] 
+                },
+                { 
+                    text: '你是否测过sbti？', 
+                    options: ['测过，太好玩了，简直就是mbti的升级版', '测过，太好玩了，简直就是对mbti的讽刺反叛', '这不是只有真正的SB才会测的吗', '啥是sbti，我只知道打开这个问卷的人是sb'] 
+                },
+                { 
+                    text: '你相信星座还是塔罗？', 
+                    options: ['星座', '塔罗', '都信！','都不信！'] 
+                }
+            ],
+            endingText: '🎉 恭喜你！\n\n你的爸爸大概率是男的，你的母亲大概率是女的！\n而你的爷爷是男的，奶奶是女的！\n儿子是男的！女儿是女的！（如果有的话）'
+        };
+        // ===============================================
+
+        let currentIndex = 0;
+        const answers = new Array(SURVEY_CONFIG.questions.length).fill(null);
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text).replace(/[&<>"]/g, function(c) {
+                if (c === '&') return '&amp;';
+                if (c === '<') return '&lt;';
+                if (c === '>') return '&gt;';
+                if (c === '"') return '&quot;';
+                return c;
+            });
+        }
+
+        // 显示加载等待页面
+        function renderLoading() {
+            return `
+                <div class="loading-screen">
+                    <div class="spinner"></div>
+                    <div class="loading-text">科学计算中，请稍候...</div>
+                </div>
+            `;
+        }
+
+        function renderQuestion(index) {
+            const q = SURVEY_CONFIG.questions[index];
+            let optionsHtml = '';
+            q.options.forEach((opt, optIdx) => {
+                const selectedClass = (answers[index] === optIdx) ? 'selected' : '';
+                optionsHtml += `<div class="choice-option ${selectedClass}" data-opt-index="${optIdx}">${escapeHtml(opt)}</div>`;
+            });
+
+            // 计算进度百分比
+            const progressPercent = ((index + 1) / SURVEY_CONFIG.questions.length) * 100;
+
+            return `
+                <div>
+                    <div style="display:flex; align-items:center; margin-bottom:10px;">
+                        <h1>📋 ${escapeHtml(SURVEY_CONFIG.title)}</h1>
+                        <span class="badge">salny</span>
+                    </div>
+                    
+                    <!-- 进度条 -->
+                    <div class="progress-container">
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" style="width: ${progressPercent}%;"></div>
+                        </div>
+                        <div class="progress-text">${index + 1} / ${SURVEY_CONFIG.questions.length}</div>
+                    </div>
+                    
+                    <div class="question-card">
+                        <div class="question-text">${escapeHtml(q.text)}</div>
+                        <div>${optionsHtml}</div>
+                    </div>
+                    <div class="nav-buttons">
+                        <button id="prevBtn" ${index === 0 ? 'disabled' : ''}>← 上一题</button>
+                        <button class="primary" id="nextBtn">${index === SURVEY_CONFIG.questions.length - 1 ? '完成 ✓' : '下一题 →'}</button>
+                    </div>
+                    <div class="note-text">通过科学算法预测父母性别</div>
+                </div>
+            `;
+        }
+
+        function renderEnding() {
+            return `
+                <div class="ending-screen">
+                    <h1>✅ 完成</h1>
+                    <div class="ending-message">${escapeHtml(SURVEY_CONFIG.endingText).replace(/\n/g, '<br>')}</div>
+                    <p style="color:#64748b;">感谢你的参与，本问卷不收集任何数据。</p>
+                </div>
+            `;
+        }
+
+        function render() {
+            const root = document.getElementById('viewRoot');
+            if (currentIndex < SURVEY_CONFIG.questions.length) {
+                root.innerHTML = renderQuestion(currentIndex);
+                attachQuestionEvents();
+            } else {
+                root.innerHTML = renderEnding();
+            }
+        }
+
+        function attachQuestionEvents() {
+            document.querySelectorAll('.choice-option').forEach(opt => {
+                opt.addEventListener('click', function() {
+                    const optIdx = parseInt(this.dataset.optIndex);
+                    answers[currentIndex] = optIdx;
+                    render();
+                });
+            });
+
+            const prevBtn = document.getElementById('prevBtn');
+            if (prevBtn) {
+                prevBtn.addEventListener('click', () => {
+                    if (currentIndex > 0) {
+                        currentIndex--;
+                        render();
+                    }
+                });
+            }
+
+            const nextBtn = document.getElementById('nextBtn');
+            if (nextBtn) {
+                nextBtn.addEventListener('click', () => {
+                    if (currentIndex < SURVEY_CONFIG.questions.length - 1) {
+                        currentIndex++;
+                        render();
+                    } else {
+                        // 显示加载等待页
+                        const root = document.getElementById('viewRoot');
+                        root.innerHTML = renderLoading();
+                        
+                        // 3秒后跳转到结束页
+                        setTimeout(() => {
+                            currentIndex++; // 设置为超出题目数量，触发结束页判断
+                            render();
+                        }, 3000);
+                    }
+                });
+            }
+        }
+
+        // 启动
+        render();
+    })();
+</script>
+</body>
+</html>
